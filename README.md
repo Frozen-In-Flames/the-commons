@@ -100,15 +100,32 @@ These are registries. They record and alert; they do not operate.
 Route coverage counts addresses on active routes only. Deactivated
 routes drop out of the numerator, never out of the registry.
 
+## Demo
+
+Live recorded run: https://frozen-in-flames.github.io/the-commons/
+
+One session against a fresh data directory, run December 6, 2026
+and committed as `demo/recorded-run.txt`: postal registration,
+route building, and coverage; grid registration, demand, and the
+AT RISK to SHORTFALL readout; spectrum allocation, the overlap
+finding, and revocation. `demo/sample-output.md` records the same
+scenario from the original build. With the run published where a
+user can inspect it, this closes the register gap: TRL 5 to
+TRL 7 in the Dec 6, 2026 TRL register.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests
 ```
 
-33 tests, no network access. TRL 8: complete, tested, demonstrated,
-released. The gap to 9 is operational use by a real infrastructure
-authority.
+39 tests, no network access (the README previously said 33; the
+suite has grown since). TRL 7 in the Dec 6, 2026 TRL register:
+demonstrated in its operational environment through the
+published recorded run above. The earlier in-repo TRL 8 wording
+is corrected by that register, because the full claimed scope is
+not yet qualified. The gap to 9 is operational use by a real
+infrastructure authority.
 
 ## Related work: procurement
 

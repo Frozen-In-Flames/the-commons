@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the-commons, Recorded Run</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; background: #fafafa; }
+  h1 { font-size: 1.6rem; }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  pre { background: #111; color: #e8e8e8; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; line-height: 1.45; }
+  code { background: #eee; padding: 0 0.25rem; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid #ddd; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+  .ok { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>the-commons, Recorded Run</h1>
+<p>This page publishes a complete recorded run of the-commons, the Nation Kit infrastructure core, executed on December 6, 2026 in one session against a fresh data directory. Every output below is the shipped CLI's actual output, reproduced in full at the bottom of this page and committed to the repository as <code>demo/recorded-run.txt</code>.</p>
+
+<div class="panel">
+<h2>What the run demonstrates</h2>
+<table>
+<tr><th>Stage</th><th>Result in this run</th></tr>
+<tr><td>Post</td><td class="ok">Three addresses registered, routes built per locality, coverage 100%; deactivating the Shelbyville route drops coverage to 66.7%, with the addresses still in the registry.</td></tr>
+<tr><td>Grid</td><td class="ok">Two generators registered (420 MW committed) against 380 MW demand: margin 40 MW, AT RISK. With Riverbend in maintenance the readout shows committed 120 MW and a SHORTFALL of 260 MW.</td></tr>
+<tr><td>Spectrum</td><td class="ok">Two 700 MHz allocations in the same region produce an OVERLAP finding naming both licensees; revoking one clears it: no overlaps detected.</td></tr>
+</table>
+<p>Reproduce it yourself: clone <a href="https://github.com/Frozen-In-Flames/the-commons">the repository</a> and run the commands shown in the transcript. Python standard library only, no network.</p>
+</div>
+
+<div class="panel">
+<h2>Full transcript of the recorded run</h2>
+<pre>the-commons, recorded run
+One session against a fresh data directory, December 6, 2026.
+Every command below is the shipped CLI; every output is its actual output.
+
+=== post ===
+$ python3 commons_cli.py --data-dir $DATA post register --id A-1 --locality Springfield --type residential
+registered address A-1 in Springfield (residential)
+
+$ python3 commons_cli.py --data-dir $DATA post register --id A-2 --locality Springfield --type business
+registered address A-2 in Springfield (business)
+
+$ python3 commons_cli.py --data-dir $DATA post register --id B-1 --locality Shelbyville --type po_box
+registered address B-1 in Shelbyville (po_box)
+
+$ python3 commons_cli.py --data-dir $DATA post build-routes
+route R-shelbyville covers Shelbyville (1 addresses)
+route R-springfield covers Springfield (2 addresses)
+
+$ python3 commons_cli.py --data-dir $DATA post coverage
+coverage 100.0% (3 of 3 addresses on an active route)
+
+$ python3 commons_cli.py --data-dir $DATA post deactivate --route R-shelbyville
+deactivated route R-shelbyville
+
+$ python3 commons_cli.py --data-dir $DATA post coverage
+coverage 66.7% (2 of 3 addresses on an active route)
+
+=== grid ===
+$ python3 commons_cli.py --data-dir $DATA grid add-gen --name Sunfield --fuel solar --capacity 120
+registered generator Sunfield (solar, 120.0 MW, online)
+
+$ python3 commons_cli.py --data-dir $DATA grid add-gen --name Riverbend --fuel hydro --capacity 300
+registered generator Riverbend (hydro, 300.0 MW, online)
+
+$ python3 commons_cli.py --data-dir $DATA grid load --demand 380
+recorded demand 380.0 MW at 2026-12-06T23:30:49.644209+00:00
+
+$ python3 commons_cli.py --data-dir $DATA grid readout
+committed 420.0 MW | demand 380.0 MW | margin 40.0 MW | AT RISK
+
+$ python3 commons_cli.py --data-dir $DATA grid set-status --name Riverbend --status maintenance
+Riverbend now maintenance
+
+$ python3 commons_cli.py --data-dir $DATA grid readout
+committed 120.0 MW | demand 380.0 MW | margin -260.0 MW | SHORTFALL
+
+=== spectrum ===
+$ python3 commons_cli.py --data-dir $DATA spectrum allocate --band 700\ MHz --licensee Carrier\ One --region North --purpose mobile
+allocated A-1: 700 MHz to Carrier One in North for mobile
+
+$ python3 commons_cli.py --data-dir $DATA spectrum allocate --band 700\ MHz --licensee Carrier\ Two --region North --purpose mobile
+allocated A-2: 700 MHz to Carrier Two in North for mobile
+
+$ python3 commons_cli.py --data-dir $DATA spectrum allocate --band 3.5\ GHz --licensee Carrier\ Two --region South --purpose fixed
+allocated A-3: 3.5 GHz to Carrier Two in South for fixed
+
+$ python3 commons_cli.py --data-dir $DATA spectrum overlaps
+OVERLAP: band 700 MHz region North: A-1, A-2 (Carrier One, Carrier Two)
+
+$ python3 commons_cli.py --data-dir $DATA spectrum revoke --id A-2
+revoked allocation A-2
+
+$ python3 commons_cli.py --data-dir $DATA spectrum overlaps
+no overlaps detected
+
+Recorded run complete.
+</pre>
+</div>
+
+</body>
+</html>
