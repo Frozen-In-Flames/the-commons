@@ -87,24 +87,36 @@ class Post:
     def build_routes(self):
         """Group addresses by locality into one route per locality.
 
-        Existing routes are kept; new localities get new routes. Returns
-        the list of routes.
+        New localities get new routes. Existing routes are refreshed:
+        their address lists are rebuilt from the current registry, so
+        an address registered after its locality's route was first
+        built is added on the next rebuild (and a deregistered address
+        drops off). A route's active flag and original built_at are
+        preserved across refreshes; refreshed routes gain an
+        updated_at stamp. Returns the list of routes.
         """
-        existing = {r["id"] for r in self.routes_doc["routes"]}
+        existing = {r["id"]: r for r in self.routes_doc["routes"]}
         by_locality = {}
         for a in self.addresses_doc["addresses"]:
             by_locality.setdefault(a["locality"], []).append(a["id"])
         for locality, members in sorted(by_locality.items()):
             rid = self._route_id(locality)
-            if rid not in existing:
-                self.routes_doc["routes"].append({
+            if rid in existing:
+                route = existing[rid]
+                refreshed = sorted(members)
+                if route["addresses"] != refreshed:
+                    route["addresses"] = refreshed
+                    route["updated_at"] = _utcnow()
+            else:
+                route = {
                     "id": rid,
                     "locality": locality,
                     "addresses": sorted(members),
                     "active": True,
                     "built_at": _utcnow(),
-                })
-                existing.add(rid)
+                }
+                self.routes_doc["routes"].append(route)
+                existing[rid] = route
         self._save()
         return self.routes()
 

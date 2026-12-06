@@ -58,6 +58,45 @@ class TestPost(unittest.TestCase):
         c = self.post.coverage()
         self.assertAlmostEqual(c["coverage"], 0.5)
 
+    def test_build_routes_refreshes_existing_route(self):
+        # Regression: an address registered after its locality's route
+        # was built must join the route on rebuild, not stay unrouted.
+        self.post.register_address("A-1", "Springfield", "residential")
+        routes = self.post.build_routes()
+        springfield = [r for r in routes if r["locality"] == "Springfield"][0]
+        self.assertEqual(springfield["addresses"], ["A-1"])
+        self.post.register_address("A-2", "Springfield", "business")
+        self.post.register_address("A-3", "Springfield", "po_box")
+        routes = self.post.build_routes()
+        self.assertEqual(len(routes), 1)
+        springfield = routes[0]
+        self.assertEqual(springfield["addresses"], ["A-1", "A-2", "A-3"])
+        c = self.post.coverage()
+        self.assertEqual(c["routed_addresses"], 3)
+        self.assertAlmostEqual(c["coverage"], 1.0)
+
+    def test_build_routes_refresh_preserves_active_flag(self):
+        self.post.register_address("A-1", "Springfield", "residential")
+        self.post.build_routes()
+        route = self.post.routes()[0]
+        self.post.set_route_active(route["id"], False)
+        self.post.register_address("A-2", "Springfield", "business")
+        routes = self.post.build_routes()
+        self.assertEqual(routes[0]["addresses"], ["A-1", "A-2"])
+        self.assertFalse(routes[0]["active"])
+        c = self.post.coverage()
+        self.assertAlmostEqual(c["coverage"], 0.0)
+
+    def test_build_routes_refresh_after_reload(self):
+        # The refreshed route must persist, not just change in memory.
+        self.post.register_address("A-1", "Springfield", "residential")
+        self.post.build_routes()
+        self.post.register_address("A-2", "Springfield", "business")
+        self.post.build_routes()
+        reloaded = Post(self.tmp.name)
+        self.assertEqual(reloaded.routes()[0]["addresses"], ["A-1", "A-2"])
+        self.assertAlmostEqual(reloaded.coverage()["coverage"], 1.0)
+
     def test_coverage_empty_registry(self):
         c = self.post.coverage()
         self.assertIsNone(c["coverage"])
